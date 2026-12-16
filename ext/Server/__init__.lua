@@ -40,8 +40,7 @@ require('Constants/Permissions')
 local m_Logger = Logger("FunBotServer", Debug.Server.INFO)
 
 -- Load Plugin Manager for extension support
----@type PluginManager
-local m_PluginManager = require('PluginManager')
+require('PluginManager')
 
 require('__shared/Utilities')
 
