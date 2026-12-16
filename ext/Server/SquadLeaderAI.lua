@@ -450,22 +450,6 @@ end
 -- Contact = a member has a target (fun-bots' sight checks) within CONTACT_RANGE; it ends CONTACT_MEMORY after
 -- the last sighting, then the squad forms up on the leader again and the objective goes on.
 
----Is there a waist-high obstacle between p_Point and p_Enemy (a ray at 0.8 m blocked) that a standing soldier
----still shoots over (a ray at 1.6 m clear)? Two raycasts.
-local function _IsCoverAgainst(p_Point, p_Enemy)
-	-- distinct bits, so a sum is the same as the OR (and luajit can parse the file for a syntax check)
-	local s_Flags = RayCastFlags.DontCheckCharacter + RayCastFlags.DontCheckRagdoll + RayCastFlags.DontCheckWater
-		+ RayCastFlags.DontCheckPhantoms
-	---@cast s_Flags RayCastFlags
-	local s_Dir = (p_Enemy - p_Point)
-	s_Dir.y = 0
-	local s_Length = math.max(1.0, math.sqrt(s_Dir.x * s_Dir.x + s_Dir.z * s_Dir.z))
-	local s_Step = Vec3(s_Dir.x / s_Length * 4.0, 0, s_Dir.z / s_Length * 4.0) -- the obstacle is within 4 m
-	local s_Low = RaycastManager:CollisionRaycast(p_Point + Vec3(0, 0.8, 0), p_Point + s_Step + Vec3(0, 0.8, 0), 1, 0, s_Flags)
-	if s_Low == nil or s_Low[1] == nil then return false end
-	local s_High = RaycastManager:CollisionRaycast(p_Point + Vec3(0, 1.6, 0), p_Point + s_Step + Vec3(0, 1.6, 0), 1, 0, s_Flags)
-	return s_High == nil or s_High[1] == nil
-end
 
 ---The enemies the squad sees right now: positions, and the players (for suppression).
 local function _Sightings(p_Team, p_Alive)
@@ -1354,7 +1338,7 @@ function SquadLeaderAI:_Vehicle(p_State, p_Leader, p_Alive, p_Target, p_Now)
 		-- what the driver is doing (while the ride is new in this code): every 10 s
 		if p_Now - (s_Ride.ReportedAt or 0) > 10.0 then
 			s_Ride.ReportedAt = p_Now
-			local s_Ok, s_Line = pcall(function()
+			local s_LineOk, s_Line = pcall(function()
 				local s_State = 'other'
 				if g_BotStates ~= nil then
 					for l_Name, l_State in pairs(g_BotStates.States) do if l_State == p_Leader.m_ActiveState then s_State = l_Name end end
@@ -1396,7 +1380,7 @@ function SquadLeaderAI:_Vehicle(p_State, p_Leader, p_Alive, p_Target, p_Now)
 					tostring(p_Leader._TargetPoint ~= nil), tostring(p_Leader.m_ActiveSpeedValue), tostring(p_Leader.m_Player.controlledEntryId),
 					math.sqrt(s_Velocity.x ^ 2 + s_Velocity.z ^ 2), tonumber(p_Leader._VehicleWaitTimer) or -1, tostring(s_Ride.Moved), s_Geometry)
 			end)
-			m_Logger:Write(string.format('squad %d/%d ride: %s', p_State.Team, p_State.Squad, s_Ok and s_Line or ('error ' .. tostring(s_Line))))
+			m_Logger:Write(string.format('squad %d/%d ride: %s', p_State.Team, p_State.Squad, s_LineOk and s_Line or ('error ' .. tostring(s_Line))))
 		end
 		-- narrow passages ahead: claim, or yield to the vehicle that holds the claim
 		local s_Yield = self:_NarrowPassage(p_State, s_Ride, p_Leader, s_Entity, s_VehiclePos, p_Now)
@@ -1728,7 +1712,6 @@ local function _FiringSpot(p_Bot, p_Armour)
 	local s_Mesh = s_NavZones:GetMesh()
 	if s_Mesh == nil then return nil end
 	local s_Here = _Pos(p_Bot)
-	local s_Best, s_BestD = nil, math.huge
 	local s_Rays = 0
 	local s_Candidates = s_NavZones:PointsAround(s_Mesh, p_Armour.Pos, AT_SPOT_MAX) or {}
 	table.sort(s_Candidates, function(p_A, p_B) return s_Mesh.Points[p_A].Position:Distance(s_Here) < s_Mesh.Points[p_B].Position:Distance(s_Here) end)

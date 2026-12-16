@@ -180,6 +180,9 @@ end
 
 ---Way-points from the bot to p_End over the nav-mesh, the end actually reached (p_End, or the closest
 ---reachable mesh point to it), and a note; nil + reason when there is no route.
+-- walk mesh islands already reported, per mesh and pair of parts (logged once each)
+local m_IslandReports = setmetatable({}, { __mode = 'k' })
+
 local function _Route(p_Bot, p_End)
 	local s_Mesh = m_NavZones:GetMesh()
 	if s_Mesh == nil or #s_Mesh.Points == 0 then return nil, 'no nav-mesh on this level' end
@@ -228,10 +231,13 @@ local function _Route(p_Bot, p_End)
 		local s_TargetPart = s_TargetPoint ~= nil and s_Mesh.Part[s_TargetPoint] or nil
 		local s_OwnPart = s_Mesh.Part[s_From]
 		if s_TargetPart ~= nil and s_TargetPart ~= s_OwnPart then
-			self.m_IslandReports = self.m_IslandReports or {}
+			-- _Route is a plain function: this was `self.m_IslandReports`, an undefined global, so every order to a
+			-- target on another mesh part raised a Lua error instead of routing the bot as far as its part goes
+			local s_Seen = m_IslandReports[s_Mesh]
+			if s_Seen == nil then s_Seen = {}; m_IslandReports[s_Mesh] = s_Seen end
 			local s_Key = tostring(s_OwnPart) .. '>' .. tostring(s_TargetPart)
-			if not self.m_IslandReports[s_Key] then
-				self.m_IslandReports[s_Key] = true
+			if not s_Seen[s_Key] then
+				s_Seen[s_Key] = true
 				local s_Reach = s_Mesh.Points[s_To]
 				m_Logger:Write(string.format('walk mesh island: a bot at (%.0f,%.0f,%.0f) in part %s (%d points) cannot reach part %s (%d points) at (%.0f,%.0f,%.0f); its part ends at (%.0f,%.0f,%.0f), %.0f m short',
 					s_Here.x, s_Here.y, s_Here.z, tostring(s_OwnPart), s_Mesh.PartSize[s_OwnPart] or 0, tostring(s_TargetPart), s_Mesh.PartSize[s_TargetPart] or 0,

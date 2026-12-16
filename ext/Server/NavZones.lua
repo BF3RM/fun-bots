@@ -785,13 +785,6 @@ local VEHICLE_WALL_SCAN = {
 local VEHICLE_WALL_SCAN_STEP = 2.0
 local VEHICLE_WALL_SCAN_PER_CALL = 100
 
-local function _InBoxes(p_Boxes, p_X, p_Z)
-	for _, l_Box in ipairs(p_Boxes) do
-		if p_X >= l_Box[1] and p_Z >= l_Box[2] and p_X <= l_Box[3] and p_Z <= l_Box[4] then return true end
-	end
-	return false
-end
-
 local function _StaticWallHit(p_Hits)
 	if p_Hits == nil or #p_Hits == 0 then return nil end
 	local s_Hit = p_Hits[1]
