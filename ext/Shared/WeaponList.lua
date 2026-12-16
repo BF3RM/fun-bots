@@ -520,14 +520,14 @@ function WeaponList:UpdateWeaponList()
 
 	Weapons = {}
 	-- Clear weapons-table.
-	for l_Key, l_Value in pairs(BotKits) do
+	for _, l_Value in pairs(BotKits) do
 		if l_Value ~= BotKits.Count and l_Value ~= BotKits.RANDOM_KIT then
 			Weapons[l_Value] = {}
 		end
 	end
 
 	-- Clear scavenger-table.
-	for l_key, l_Value in pairs(BotWeapons) do
+	for _, l_Value in pairs(BotWeapons) do
 		if l_Value ~= BotWeapons.Auto then
 			ScavengerWeapons[l_Value] = {}
 		end
@@ -536,7 +536,7 @@ function WeaponList:UpdateWeaponList()
 	for l_Class, _ in pairs(Weapons) do
 		local s_TempTable = {}
 
-		for l_key, l_Value in pairs(BotWeapons) do
+		for _, l_Value in pairs(BotWeapons) do
 			if l_Value ~= BotWeapons.Auto then
 				s_TempTable[l_Value] = {}
 			end
@@ -584,7 +584,7 @@ end
 
 ---@param p_Name string
 ---@return Weapon?
-function WeaponList:getWeapon(p_Name)
+function WeaponList:getWeapon(p_Name, p_Quiet)
 	local s_RetWeapon = nil
 	local s_AllPossibleWeapons = {}
 
@@ -609,7 +609,8 @@ function WeaponList:getWeapon(p_Name)
 	elseif #s_AllPossibleWeapons > 0 then
 		return s_AllPossibleWeapons[MathUtils:GetRandomInt(1, #s_AllPossibleWeapons)]
 	else
-		m_Logger:Warning('Weapon not found: ' .. tostring(p_Name))
+		-- quiet for callers with a fallback of their own (the RealityMod loadout read learns the weapon from its asset)
+		if not p_Quiet then m_Logger:Warning('Weapon not found: ' .. tostring(p_Name)) end
 		return nil
 	end
 end
